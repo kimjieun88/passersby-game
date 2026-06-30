@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스쳐가는 순간</title>
+<style>
+  :root{
+    --bg-deep: #14121f;
+    --bg-mid: #211c33;
+    --street: #2a2440;
+    --lamp: #ffd66b;
+    --accent: #ff5d73;
+    --accent2: #5dd0ff;
+    --paper: #f6f1e6;
+    --ink: #1b1730;
+    --muted: #8d86ab;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: radial-gradient(ellipse at 50% -10%, #2c2748 0%, var(--bg-deep) 55%, #0c0a16 100%);
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    color: var(--paper);
+    overflow:hidden;
+  }
+  .stage{
+    width: min(720px, 96vw);
+    position:relative;
+  }
+  .eyebrow{
+    font-size:12px; letter-spacing:0.32em; text-transform:uppercase;
+    color: var(--accent2); text-align:center; margin-bottom:6px; font-weight:600;
+  }
+  h1{
+    text-align:center; font-size: clamp(26px,5vw,38px); margin: 0 0 18px;
+    letter-spacing:-0.01em; font-weight:800;
+    background: linear-gradient(90deg, var(--paper), var(--accent2) 60%, var(--accent));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01));
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px;
+    padding: 18px;
+    backdrop-filter: blur(6px);
+  }
+  .hud{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:12px; font-size:14px; color:var(--muted);
+  }
+  .hud b{ color:var(--paper); font-size:18px; font-variant-numeric: tabular-nums; }
+  .hud .stat{ display:flex; flex-direction:column; gap:2px; }
+  .hud .stat span:first-child{ font-size:10px; letter-spacing:0.1em; text-transform:uppercase; }
+
+  #sceneWrap{
+    position:relative;
+    width:100%;
+    aspect-ratio: 16/8;
+    border-radius:14px;
+    overflow:hidden;
+    background:
+      linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-mid) 58%, var(--street) 58%, #1d1830 100%);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .stars{
+    position:absolute; inset:0 0 42% 0;
+    background-image: radial-gradient(1.5px 1.5px at 10% 20%, #fff8 1px, transparent 1px),
+                       radial-gradient(1.5px 1.5px at 30% 60%, #fff6 1px, transparent 1px),
+                       radial-gradient(1px 1px at 50% 15%, #fff9 1px, transparent 1px),
+                       radial-gradient(1.5px 1.5px at 70% 40%, #fff5 1px, transparent 1px),
+                       radial-gradient(1px 1px at 90% 25%, #fff7 1px, transparent 1px),
+                       radial-gradient(1.5px 1.5px at 85% 65%, #fff5 1px, transparent 1px);
+  }
+  .lamp{
+    position:absolute; bottom:42%; width:6px; height:30%;
+    background: linear-gradient(180deg, transparent, #00000040 90%);
+  }
+  .lamp::after{
+    content:''; position:absolute; top:-6px; left:-7px; width:20px; height:20px; border-radius:50%;
+    background: radial-gradient(circle, var(--lamp) 0%, rgba(255,214,107,0.5) 45%, transparent 75%);
+  }
+  .lamp.l1{ left:8%; } .lamp.l2{ left:38%; } .lamp.l3{ left:68%; } .lamp.l4{ left:92%; }
+
+  #actorLayer{ position:absolute; inset:0; }
+  .actor{
+    position:absolute;
+    bottom: 6%;
+    will-change: transform;
+  }
+  .actor .body{
+    width:26px; height:46px;
+    border-radius: 13px 13px 6px 6px;
+    position:relative;
+  }
+  .actor .head{
+    width:18px; height:18px; border-radius:50%;
+    background: #f0c9a0;
+    position:absolute; top:-15px; left:4px;
+    box-shadow: inset -3px -2px 0 rgba(0,0,0,0.12);
+  }
+  .actor .legs{
+    position:absolute; bottom:-14px; left:5px; width:16px; height:16px;
+  }
+  .actor .legs i{
+    position:absolute; bottom:0; width:6px; height:16px; background:#33304a; border-radius:3px;
+  }
+  .actor .legs i:first-child{ left:0; }
+  .actor .legs i:last-child{ right:0; }
+  .actor.walk .legs i:first-child{ animation: legL 0.35s infinite; }
+  .actor.walk .legs i:last-child{ animation: legR 0.35s infinite; }
+  @keyframes legL{ 0%,100%{ transform: rotate(18deg); } 50%{ transform: rotate(-18deg); } }
+  @keyframes legR{ 0%,100%{ transform: rotate(-18deg); } 50%{ transform: rotate(18deg); } }
+
+  .dog{
+    position:absolute; bottom:6%;
+    width:42px; height:22px;
+  }
+  .dog .torso{
+    width:42px; height:16px; border-radius: 10px;
+    position:absolute; bottom:6px;
+  }
+  .dog .head2{
+    width:14px; height:14px; border-radius:50% 50% 40% 50%;
+    position:absolute; bottom:8px; left:-8px;
+  }
+  .dog .legd{
+    position:absolute; bottom:0; width:4px; height:8px; border-radius:2px;
+    background:#33304a;
+  }
+  .dog .legd:nth-child(3){ left:6px; } .dog .legd:nth-child(4){ left:14px; }
+  .dog .legd:nth-child(5){ left:24px; } .dog .legd:nth-child(6){ left:32px; }
+  .dog.walk .legd{ animation: legL 0.22s infinite; }
+  .dog .tail{
+    position:absolute; bottom:14px; right:-6px; width:10px; height:3px; border-radius:3px;
+    transform-origin: left center;
+    animation: wag 0.3s infinite alternate;
+  }
+  @keyframes wag{ from{ transform: rotate(-20deg);} to{ transform: rotate(20deg);} }
+
+  #missionBar{
+    margin-top:14px; padding:14px 16px; border-radius:14px;
+    background: linear-gradient(135deg, rgba(255,93,115,0.16), rgba(93,208,255,0.10));
+    border: 1px solid rgba(255,255,255,0.1);
+    text-align:center;
+    font-size: clamp(15px, 2.6vw, 19px);
+    font-weight:700;
+    min-height: 28px;
+  }
+  #missionBar .small{ font-size:12px; font-weight:500; color:var(--muted); display:block; margin-top:4px; }
+
+  #countdown{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size: 64px; font-weight:900; color: var(--paper);
+    background: rgba(20,18,31,0.55);
+    z-index:5;
+  }
+
+  #answerArea{ margin-top:14px; display:none; }
+  #answerArea .q{ text-align:center; margin-bottom:10px; font-size:15px; color:var(--muted); }
+  .choices{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .choice-btn{
+    width:52px; height:52px; border-radius:14px; border:1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.04); color:var(--paper);
+    font-size:20px; font-weight:700; cursor:pointer;
+    transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  }
+  .choice-btn:hover{ background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+  .choice-btn:active{ transform: translateY(0); }
+  .choice-btn.correct{ background: var(--accent2); color:#0c1620; border-color:var(--accent2); }
+  .choice-btn.wrong{ background: var(--accent); color:#2a0a10; border-color:var(--accent); }
+
+  #startScreen, #overScreen{
+    text-align:center; padding: 30px 10px;
+  }
+  #startScreen p, #overScreen p{ color:var(--muted); font-size:14px; line-height:1.7; margin: 14px 0 22px; }
+  .bigbtn{
+    background: linear-gradient(135deg, var(--accent), #ff8a6a);
+    color:#2a0a10; border:none; border-radius:999px;
+    padding: 14px 34px; font-size:16px; font-weight:800; cursor:pointer;
+    box-shadow: 0 8px 24px rgba(255,93,115,0.35);
+    transition: transform 0.15s ease;
+  }
+  .bigbtn:hover{ transform: translateY(-2px) scale(1.02); }
+  #overScreen .finalScore{ font-size:46px; font-weight:900; color:var(--paper); margin: 4px 0; }
+  #overScreen .best{ font-size:13px; color: var(--accent2); }
+
+  .feedback{
+    position:absolute; top:8px; left:50%; transform:translateX(-50%);
+    font-size:14px; font-weight:800; padding:6px 14px; border-radius:999px;
+    background: rgba(0,0,0,0.4); opacity:0; transition: opacity 0.2s ease; z-index:6;
+  }
+  .feedback.show.ok{ opacity:1; color: var(--accent2); }
+  .feedback.show.no{ opacity:1; color: var(--accent); }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="eyebrow">관찰력 게임</div>
+  <h1>스쳐가는 순간</h1>
+
+  <div class="panel">
+    <div class="hud">
+      <div class="stat"><span>ROUND</span><b id="roundNum">1</b></div>
+      <div class="stat" style="align-items:center"><span>SCORE</span><b id="scoreNum">0</b></div>
+      <div class="stat" style="align-items:flex-end"><span>BEST</span><b id="bestNum">0</b></div>
+    </div>
+
+    <div id="sceneWrap">
+      <div class="stars"></div>
+      <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div><div class="lamp l4"></div>
+      <div id="actorLayer"></div>
+      <div class="feedback" id="feedback"></div>
+      <div id="countdown" class="hidden">3</div>
+    </div>
+
+    <div id="missionBar">화면 속 디저트 친구들을 잘 살펴보세요!<span class="small">시작 버튼을 누르면 라운드가 시작돼요</span></div>
+
+    <div id="answerArea">
+      <div class="q" id="questionText">정답은 몇 명일까요?</div>
+      <div class="choices" id="choices"></div>
+    </div>
+
+    <div id="startScreen">
+      <p>화면을 스쳐 지나가는 사람과 강아지를 잘 보고,<br>제시된 조건에 맞는 수를 맞혀보세요.<br>라운드가 올라갈수록 더 빨라지고 까다로워져요!</p>
+      <button class="bigbtn" id="startBtn">게임 시작</button>
+    </div>
+
+    <div id="overScreen" class="hidden">
+      <p id="overReason">아쉬워요, 정답을 놓쳤어요!</p>
+      <div class="finalScore" id="finalScore">0</div>
+      <div class="best" id="bestText">최고 기록: 0</div>
+      <br>
+      <button class="bigbtn" id="retryBtn">다시 도전</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const COLORS = {
+    "빨강": "#ff5d73",
+    "파랑": "#5dd0ff",
+    "노랑": "#ffd66b",
+    "초록": "#7ee08a",
+    "보라": "#c596ff"
+  };
+  const COLOR_KEYS = Object.keys(COLORS);
+  const DOG_COLORS = { "검정": "#33304a", "갈색": "#b9784f", "흰색": "#eee8da" };
+  const DOG_KEYS = Object.keys(DOG_COLORS);
+
+  const actorLayer = document.getElementById('actorLayer');
+  const missionBar = document.getElementById('missionBar');
+  const questionText = document.getElementById('questionText');
+  const answerArea = document.getElementById('answerArea');
+  const choicesEl = document.getElementById('choices');
+  const startScreen = document.getElementById('startScreen');
+  const overScreen = document.getElementById('overScreen');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const roundNumEl = document.getElementById('roundNum');
+  const scoreNumEl = document.getElementById('scoreNum');
+  const bestNumEl = document.getElementById('bestNum');
+  const finalScoreEl = document.getElementById('finalScore');
+  const bestTextEl = document.getElementById('bestText');
+  const overReasonEl = document.getElementById('overReason');
+  const countdownEl = document.getElementById('countdown');
+  const feedbackEl = document.getElementById('feedback');
+  const panelSceneWrap = document.getElementById('sceneWrap');
+
+  let round = 1;
+  let score = 0;
+  let best = Number(localStorage.getItem('passersby_best') || 0);
+  bestNumEl.textContent = best;
+
+  let currentSpawnTimer = null;
+  let currentEndTimer = null;
+  let activeActors = [];
+  let counts = {}; // tally of spawned actors by category key
+  let currentMission = null;
+
+  function clearScene(){
+    actorLayer.innerHTML = '';
+    activeActors.forEach(a => { if(a.timeout) clearTimeout(a.timeout); });
+    activeActors = [];
+  }
+
+  function randRange(a,b){ return a + Math.random()*(b-a); }
+
+  function makePerson(colorKey){
+    const el = document.createElement('div');
+    el.className = 'actor walk';
+    const dur = randRange(1.6, 3.0);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const topPos = randRange(2, 32); // vertical jitter in % of bottom offset area, applied via 'bottom'
+    el.style.bottom = (4 + Math.random()*4) + '%';
+    const startX = dir === 1 ? -10 : 110;
+    const endX = dir === 1 ? 110 : -10;
+    el.style.left = startX + '%';
+    el.innerHTML = `<div class="body" style="background:${COLORS[colorKey]}"><div class="head"></div></div><div class="legs"><i></i><i></i></div>`;
+    if(dir === -1){ el.style.transform = 'scaleX(-1)'; }
+    actorLayer.appendChild(el);
+    requestAnimationFrame(()=>{
+      el.style.transition = `left ${dur}s linear`;
+      requestAnimationFrame(()=>{ el.style.left = endX + '%'; });
+    });
+    const t = setTimeout(()=>{ el.remove(); }, dur*1000 + 100);
+    activeActors.push({el, timeout: t});
+  }
+
+  function makeDog(colorKey){
+    const el = document.createElement('div');
+    el.className = 'dog walk';
+    const dur = randRange(1.2, 2.2);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    el.style.bottom = (3 + Math.random()*3) + '%';
+    const startX = dir === 1 ? -10 : 110;
+    const endX = dir === 1 ? 110 : -10;
+    el.style.left = startX + '%';
+    const c = DOG_COLORS[colorKey];
+    el.innerHTML = `<div class="torso" style="background:${c}"></div><div class="head2" style="background:${c}"></div>
+      <div class="legd"></div><div class="legd"></div><div class="legd"></div><div class="legd"></div>
+      <div class="tail" style="background:${c}"></div>`;
+    if(dir === -1){ el.style.transform = 'scaleX(-1)'; }
+    actorLayer.appendChild(el);
+    requestAnimationFrame(()=>{
+      el.style.transition = `left ${dur}s linear`;
+      requestAnimationFrame(()=>{ el.style.left = endX + '%'; });
+    });
+    const t = setTimeout(()=>{ el.remove(); }, dur*1000 + 100);
+    activeActors.push({el, timeout: t});
+  }
+
+  // Mission definitions scale with round
+  function buildMission(r){
+    counts = { person: 0, dog: 0 };
+    COLOR_KEYS.forEach(c => counts['person_'+c] = 0);
+    DOG_KEYS.forEach(c => counts['dog_'+c] = 0);
+
+    let type, label, answerKey;
+    const allowDogs = r >= 3;
+    const allowColorMission = r >= 5;
+
+    if(!allowColorMission){
+      if(!allowDogs || Math.random() < 0.6){
+        type = 'count_person';
+        label = '🚶 지나가는 사람은 모두 몇 명일까요?';
+        answerKey = 'person';
+      } else {
+        type = 'count_dog';
+        label = '🐶 지나가는 강아지는 모두 몇 마리일까요?';
+        answerKey = 'dog';
+      }
+    } else {
+      if(Math.random() < 0.65){
+        const c = COLOR_KEYS[Math.floor(Math.random()*COLOR_KEYS.length)];
+        type = 'color_person';
+        label = `👕 ${c} 옷을 입은 사람은 몇 명일까요?`;
+        answerKey = 'person_'+c;
+      } else {
+        const c = DOG_KEYS[Math.floor(Math.random()*DOG_KEYS.length)];
+        type = 'color_dog';
+        label = `🐕 ${c} 강아지는 몇 마리일까요?`;
+        answerKey = 'dog_'+c;
+      }
+    }
+    return { type, label, answerKey };
+  }
+
+  function runRound(){
+    clearScene();
+    answerArea.style.display = 'none';
+    overScreen.classList.add('hidden');
+    missionBar.style.display = 'block';
+    roundNumEl.textContent = round;
+    scoreNumEl.textContent = score;
+
+    currentMission = buildMission(round);
+    missionBar.innerHTML = currentMission.label + '<span class="small">곧 시작됩니다...</span>';
+
+    // countdown
+    countdownEl.classList.remove('hidden');
+    let c = 3;
+    countdownEl.textContent = c;
+    const cdInterval = setInterval(()=>{
+      c--;
+      if(c <= 0){
+        clearInterval(cdInterval);
+        countdownEl.classList.add('hidden');
+        startSpawning();
+      } else {
+        countdownEl.textContent = c;
+      }
+    }, 700);
+  }
+
+  function startSpawning(){
+    const allowDogs = round >= 3;
+    const duration = Math.max(3200, 6000 - round*250); // gets shorter
+    const spawnGap = Math.max(220, 600 - round*30); // gets faster
+
+    missionBar.innerHTML = currentMission.label + '<span class="small">잘 보세요!</span>';
+
+    const spawnOne = () => {
+      const isDog = allowDogs && Math.random() < 0.35;
+      if(isDog){
+        const c = DOG_KEYS[Math.floor(Math.random()*DOG_KEYS.length)];
+        counts.dog++;
+        counts['dog_'+c]++;
+        makeDog(c);
+      } else {
+        const c = COLOR_KEYS[Math.floor(Math.random()*COLOR_KEYS.length)];
+        counts.person++;
+        counts['person_'+c]++;
+        makePerson(c);
+      }
+    };
+
+    spawnOne();
+    currentSpawnTimer = setInterval(spawnOne, spawnGap);
+
+    currentEndTimer = setTimeout(()=>{
+      clearInterval(currentSpawnTimer);
+      // let last actors clear visually, then ask
+      setTimeout(showQuestion, 700);
+    }, duration);
+  }
+
+  function showQuestion(){
+    missionBar.innerHTML = currentMission.label;
+    questionText.textContent = '정답을 골라주세요';
+    answerArea.style.display = 'block';
+
+    const correct = counts[currentMission.answerKey] || 0;
+    const options = new Set([correct]);
+    while(options.size < 4){
+      const delta = Math.floor(randRange(-3,4));
+      const v = Math.max(0, correct + delta);
+      options.add(v);
+    }
+    const optArr = Array.from(options).sort(()=>Math.random()-0.5);
+
+    choicesEl.innerHTML = '';
+    optArr.forEach(v => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = v;
+      btn.addEventListener('click', () => handleAnswer(v, correct, btn));
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(picked, correct, btnEl){
+    Array.from(choicesEl.children).forEach(b => b.disabled = true);
+    if(picked === correct){
+      btnEl.classList.add('correct');
+      score += 10 + round * 2;
+      scoreNumEl.textContent = score;
+      flashFeedback('정답이에요! 🎉', true);
+      setTimeout(()=>{
+        round++;
+        runRound();
+      }, 1100);
+    } else {
+      btnEl.classList.add('wrong');
+      Array.from(choicesEl.children).forEach(b => {
+        if(Number(b.textContent) === correct) b.classList.add('correct');
+      });
+      flashFeedback(`아쉬워요! 정답은 ${correct}이었어요`, false);
+      setTimeout(()=> gameOver(), 1300);
+    }
+  }
+
+  function flashFeedback(msg, ok){
+    feedbackEl.textContent = msg;
+    feedbackEl.classList.remove('ok','no');
+    feedbackEl.classList.add('show', ok ? 'ok' : 'no');
+    setTimeout(()=> feedbackEl.classList.remove('show'), 1000);
+  }
+
+  function gameOver(){
+    clearScene();
+    answerArea.style.display = 'none';
+    missionBar.style.display = 'none';
+    overScreen.classList.remove('hidden');
+    overReasonEl.textContent = `${round}라운드까지 도전했어요!`;
+    finalScoreEl.textContent = score;
+    if(score > best){
+      best = score;
+      localStorage.setItem('passersby_best', best);
+      bestTextEl.textContent = `최고 기록 경신! 🏆 ${best}`;
+    } else {
+      bestTextEl.textContent = `최고 기록: ${best}`;
+    }
+    bestNumEl.textContent = best;
+  }
+
+  startBtn.addEventListener('click', () => {
+    startScreen.classList.add('hidden');
+    round = 1; score = 0;
+    runRound();
+  });
+
+  retryBtn.addEventListener('click', () => {
+    round = 1; score = 0;
+    runRound();
+  });
+})();
+</script>
+</body>
+</html>
